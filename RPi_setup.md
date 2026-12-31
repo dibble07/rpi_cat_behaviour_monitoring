@@ -30,6 +30,12 @@ uv venv --python 3.13 --system-site-packages
 uv sync --no-dev
 ```
 
+## USB speaker
+Deterrent clips are played through the default ALSA device. Test it from the repository root:
+```
+ffmpeg -i audio/cough.wav -f alsa default
+```
+
 ## Startup script
 1. Create script file: `/home/rpdibble/rpi_cat_behaviour_monitoring.sh`
 1. Add content to this file:

@@ -1,6 +1,10 @@
 BACKGROUND_HISTORY = 10 # Frames used for background context
 BUFFER_DUR = 5 # Seconds to keep in rolling buffer
 CONF = 0.15 # Minimum detection confidence
+DETERRED_BEHAVIOURS = "unacceptable surface" # Behaviours that trigger the audio deterrent
+DETERRENT_CLIPS_FLUFFY = "cough.wav,panda.wav,stop.wav" # Clips for fluffy in escalation order
+DETERRENT_CLIPS_TABBY = "cough.wav,porridge.wav,stop.wav" # Clips for tabby in escalation order
+DETERRENT_VOLUME = 1.0 # Deterrent playback volume from 0 to 1
 VERIFY_DETECTIONS = false # Verify detections with the detection verification model
 EXCLUDED_OBJECTS = "person" # Object names to exclude from recording
 FPS = 5 # Capture frames per second

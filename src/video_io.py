@@ -17,6 +17,74 @@ from config import SYSTEM, TIMESTAMP_FORMAT, settings
 
 logger = logging.getLogger(__name__)
 
+_AUDIO_DIR = Path("audio")
+
+
+class Deterrent:
+    """Play escalating audio clips when cats exhibiting deterred behaviour"""
+
+    def __init__(self, repeat_gap_s: float, cooldown_s: float) -> None:
+
+        # initialise deterrent parameters
+        self._repeat_gap = timedelta(seconds=repeat_gap_s)
+        self._cooldown = timedelta(seconds=cooldown_s)
+
+        # start of each cat's current deterred behaviour
+        self._behaviour_starts: dict[str, datetime] = {}
+
+        # next clip index and latest play time for each cat
+        self._history: dict[str, tuple[int, datetime]] = {}
+
+    def __call__(self, cat_ids: list[str], timestamp: datetime) -> dict | None:
+        """Play a clip if one is due for any misbehaving cat and describe it"""
+
+        # restart the count of any cat which is no longer reported
+        self._behaviour_starts = {
+            c: self._behaviour_starts.get(c, timestamp) for c in cat_ids
+        }
+
+        for cat_id, start in self._behaviour_starts.items():
+
+            # require the behaviour to have lasted as long as the repeat gap
+            clips = settings.DETERRENT_CLIPS.get(cat_id)
+            if not clips or timestamp - start < self._repeat_gap:
+                continue
+
+            # restart after the cool down, otherwise wait for the next clip to be due
+            index, last_played = self._history.get(cat_id, (0, None))
+            if last_played:
+                elapsed = timestamp - last_played
+                if elapsed >= self._cooldown:
+                    index = 0
+                elif index >= len(clips) or elapsed < self._repeat_gap:
+                    continue
+
+            # play the next clip for this cat
+            clip = clips[index]
+            path = _AUDIO_DIR / clip
+            threading.Thread(target=self._play, args=(path,), daemon=True).start()
+            self._history[cat_id] = (index + 1, timestamp)
+            logger.info(f"Playing deterrent: cat={cat_id} clip={clip}")
+            return {
+                "cat_id": cat_id,
+                "clip": clip,
+                "dt_tm": timestamp.isoformat(timespec="microseconds"),
+            }
+
+        return None
+
+    def _play(self, path: Path) -> None:
+        """Play a clip and log any failure"""
+        volume = settings.DETERRENT_VOLUME
+        if SYSTEM == "Darwin":
+            cmd = ["afplay", "-v", str(volume), str(path)]
+        else:
+            cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path)]
+            cmd += ["-filter:a", f"volume={volume}", "-f", "alsa", "default"]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode:
+            logger.error(f"Audio player failed ({result.returncode}): {result.stderr}")
+
 
 class Cv2Camera:
     def __init__(self, video_path: str | None = None) -> None:

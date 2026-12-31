@@ -94,6 +94,10 @@ After updating, each TrackFrame is identified as being one of the possible cats 
 
 After updating, each TrackFrame is classified as exhibiting using one of the possible behaviours using a video classifier model on top of the existing embeddings. This behaviour class can change over time so it is calculated at each frame and not aggregated.
 
+#### Deterrent
+
+An audio clip is played to deter a confirmed Track of an identified cat once it has shown a deterred behaviour for 5 seconds. Each cat has its own list of clips, played in escalation order with at least 5 seconds between them, after which it stays silent. The sequence restarts 120 seconds after the cat's last clip. Clips are stored in `audio/`, and the behaviours, clip lists and volume are set in [src/settings.toml](src/settings.toml).
+
 #### Recording
 
 Recording is deliberately decoupled from processing via a buffer to introduce a delay in the recording. The delay enables New Tracks to reach maturity (Active or Expired) before impacting the recording. This avoids small videos initiated by false positives or splitting of large files due to brief false detections of an excluded class.
@@ -150,7 +154,7 @@ Recorded source clips contain the original camera frames. The annotation thread 
 
 ### Annotation Thread
 
-Waits until processing is idle, then draws bounding boxes and behaviour labels frame-by-frame. The matching metadata is then removed once the video is annotated.
+Waits until processing is idle, then draws bounding boxes, behaviour labels and the names of playing deterrent clips frame-by-frame. The matching metadata is then removed once the video is annotated.
 
 ## Web Interface
 
@@ -185,7 +189,7 @@ The web player provides a web-based interface for viewing recorded tracks. Acces
 | [src/tracking.py](src/tracking.py) | Tracking system: Hungarian algorithm, Kalman filtering, state machine |
 | [src/detection.py](src/detection.py) | Object detection: YOLO model, wrappers and gates |
 | [src/utils.py](src/utils.py) | Utility functions |
-| [src/video_io.py](src/video_io.py) | Camera and video input/output: frame capture and ffmpeg recording |
+| [src/video_io.py](src/video_io.py) | Camera and video input/output: frame capture, ffmpeg recording and deterrent audio playback |
 | [src/raw_capture.py](src/raw_capture.py) | Minimal app for recording raw test video to mock inputs |
 | [src/web_player.py](src/web_player.py) | Flask web server serving web player interface and video playback |
 | [src/static/](src/static/) | Web player static files |

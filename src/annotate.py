@@ -80,7 +80,7 @@ def _annotate_frame(
     track_annotations: list[dict],
     track_summaries: list[dict],
 ) -> None:
-    """Draw each track's bounding box and behaviour label onto a frame"""
+    """Draw bounding boxes, behaviour labels and playing clips onto a frame"""
     height, width = frame.shape[:2]
     for annotations, summary in zip(track_annotations, track_summaries):
 
@@ -142,6 +142,41 @@ def _annotate_frame(
                     thickness,
                     cv2.LINE_AA,
                 )
+
+    # name recently played clips in the top left corner
+    elapsed_s = frame_index / settings.FPS
+    played = [
+        d["clip"]
+        for s in track_summaries
+        for d in s["deterrents"]
+        if 0 <= elapsed_s - d["video_elapsed_s"] < 2
+    ]
+    if played:
+        text = ", ".join(played)
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        font_scale = max(0.5, min(width, height) / 900)
+        thickness = max(1, min(width, height) // 400)
+        (text_width, text_height), baseline = cv2.getTextSize(
+            text, font, font_scale, thickness
+        )
+        padding = max(2, thickness * 2)
+        cv2.rectangle(
+            frame,
+            (0, 0),
+            (text_width + 2 * padding, text_height + baseline + 2 * padding),
+            (0, 0, 0),
+            cv2.FILLED,
+        )
+        cv2.putText(
+            frame,
+            text,
+            (padding, padding + text_height),
+            font,
+            font_scale,
+            (255, 255, 255),
+            thickness,
+            cv2.LINE_AA,
+        )
 
 
 def _is_valid_video(video_path: Path, temp_path: Path) -> bool:

@@ -19,7 +19,7 @@ from shared import (
     set_recording_queue_size,
 )
 from tracking import TrackManager, VideoHashMap
-from video_io import FfmpegWriter
+from video_io import Deterrent, FfmpegWriter
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +61,7 @@ def processing_thread() -> None:
     frames_since_detection = 0
     track_manager = TrackManager()
     video_hash_map = VideoHashMap()
+    deterrent = Deterrent(repeat_gap_s=5, cooldown_s=120)
 
     while (
         not capture_stopped_event.is_set()
@@ -117,6 +118,20 @@ def processing_thread() -> None:
                 video_hash_map=video_hash_map,
                 frame_image=frame_proc.image,
             )
+
+            # deter cats showing bad behaviour in this frame
+            bad_tracks = {
+                t.summary.cat_name: t
+                for t in track_manager.non_expired_tracks
+                if t
+                and t.behaviour_history.get(frame_proc.hash)
+                in settings.DETERRED_BEHAVIOURS
+            }
+            if played := deterrent(list(bad_tracks), frame_proc.timestamp):
+                bad_tracks[played["cat_id"]].deterrents.append(
+                    {**played, "frame_hash": frame_proc.hash}
+                )
+
             frame_proc.proc_ids = [
                 t.summary.track_id for t in track_manager.non_expired_tracks
             ]

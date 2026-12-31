@@ -332,6 +332,7 @@ class Track:
         self.expired_at_frame_count: int | None = None
         self.behaviour_history: dict[str, str] = {}
         self._behaviour_hidden_state: np.ndarray | None = None
+        self.deterrents: list[dict] = []
         self.training_sample: tuple[float, str, np.ndarray] | None = None
         self.append(frame, frame_image)
 
@@ -667,6 +668,19 @@ class TrackManager:
             max_run = defaultdict(int)  # type: ignore[var-annotated]
             for behaviour, run in groupby(behaviours):
                 max_run[behaviour] = max(max_run[behaviour], len(list(run)))
+
+            # locate played clips within the video
+            deterrents = []
+            for d in track.deterrents:
+                if d["frame_hash"] in video_hash_map:
+                    index = video_hash_map.get(d["frame_hash"])["video_hash_index"]
+                    deterrents.append(
+                        {
+                            "clip": d["clip"],
+                            "dt_tm": d["dt_tm"],
+                            "video_elapsed_s": index / settings.FPS,
+                        }
+                    )
             row = {
                 "manager_id": self.manager_id,
                 "track_id": track.track_id,
@@ -676,6 +690,7 @@ class TrackManager:
                 "cat_id": track.summary.cat_name,
                 "object_name": track.summary.object_name,
                 "behaviours": {b: n / settings.FPS for b, n in max_run.items()},
+                "deterrents": deterrents,
                 "track_start_dt_tm": (
                     start_match["video_start_dt_tm"] + timedelta(seconds=start_offset_s)
                 ).isoformat(timespec="microseconds"),

@@ -40,9 +40,18 @@ SETTINGS_PATH_OVERRIDE = Path(__file__).with_name("settings-override.toml")
 settings_files = [str(_SETTINGS_PATH_GENERAL), str(SETTINGS_PATH_OVERRIDE)]
 settings = Dynaconf(settings_files=settings_files)
 
-# process excluded objects
-settings.EXCLUDED_OBJECTS = {
-    x.strip() for x in settings.EXCLUDED_OBJECTS.split(",") if x.strip()
+
+def _split_list(value: str) -> list[str]:
+    """Split a comma separated setting into its items"""
+    return [x.strip() for x in value.split(",") if x.strip()]
+
+
+# process comma separated settings
+settings.EXCLUDED_OBJECTS = set(_split_list(settings.EXCLUDED_OBJECTS))
+settings.DETERRED_BEHAVIOURS = set(_split_list(settings.DETERRED_BEHAVIOURS))
+settings.DETERRENT_CLIPS = {
+    "fluffy": _split_list(settings.DETERRENT_CLIPS_FLUFFY),
+    "tabby": _split_list(settings.DETERRENT_CLIPS_TABBY),
 }
 
 # define scaled detection image size
